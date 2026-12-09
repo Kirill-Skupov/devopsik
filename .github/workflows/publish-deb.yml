@@ -51,18 +51,17 @@ jobs:
           echo "deb_path=dist/${PKG}_${VER}_amd64.deb" >> "$GITHUB_OUTPUT"
 
       - name: Upload .deb to Nexus (APT deploy)
-	env:
-	  DEB_PATH: ${{ steps.pack.outputs.deb_path }}
+        env:
+          DEB_PATH: ${{ steps.pack.outputs.deb_path }}
           NEXUS_HOST: ${{ secrets.NEXUS_HOST }}
           NEXUS_USER: ${{ secrets.NEXUS_USER }}
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
         run: |
           set -euo pipefail
-      	  DEB_PATH="${{ steps.pack.outputs.deb_path }}"
           DEB=$(basename "${DEB_PATH}")
-          URL="http://${{ secrets.NEXUS_HOST }}:8081/service/rest/v1/components?repository=syspulse"
+          URL="http://${NEXUS_HOST}:8081/service/rest/v1/components?repository=syspulse"
           curl --fail --silent --show-error \
-            --user "${{ secrets.NEXUS_USER }}:${{ secrets.NEXUS_PASSWORD }}" \
+            --user "${NEXUS_USER}:${NEXUS_PASSWORD}" \
             -X POST \
             -F "apt.asset=@${DEB_PATH};type=application/vnd.debian.binary-package" \
             "${URL}"
