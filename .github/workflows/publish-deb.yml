@@ -51,6 +51,11 @@ jobs:
           echo "deb_path=dist/${PKG}_${VER}_amd64.deb" >> "$GITHUB_OUTPUT"
 
       - name: Upload .deb to Nexus (APT deploy)
+	env:
+	  DEB_PATH: ${{ steps.pack.outputs.deb_path }}
+          NEXUS_HOST: ${{ secrets.NEXUS_HOST }}
+          NEXUS_USER: ${{ secrets.NEXUS_USER }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
         run: |
           set -euo pipefail
       	  DEB_PATH="${{ steps.pack.outputs.deb_path }}"
