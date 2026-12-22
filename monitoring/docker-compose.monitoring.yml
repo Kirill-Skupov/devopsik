@@ -1,0 +1,58 @@
+services:
+  prometheus:
+    image: devopsik-prometheus:pr6
+    container_name: prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - prometheus_data:/prometheus
+    networks: [default, app_net, mattermost_network]
+    restart: unless-stopped
+  grafana:
+    image: devopsik-grafana:pr6
+    container_name: grafana
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks: [default, mattermost_network]
+    restart: unless-stopped
+  node-exporter:
+    image: prom/node-exporter:v1.8.1
+    container_name: node-exporter
+    pid: host
+    command: ["--path.rootfs=/host"]
+    volumes: ["/:/host:ro"]
+    restart: unless-stopped
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.55.1
+    container_name: cadvisor
+    privileged: true
+    command: ["--docker_only=true","--housekeeping_interval=10s"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    restart: unless-stopped
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.16.0
+    container_name: postgres-exporter
+    command: ["--no-collector.wal"]
+    environment:
+      DATA_SOURCE_NAME: postgresql://exporter:${PG_EXPORTER_PASSWORD:?}@app-db:5432/appdb?sslmode=disable
+    networks: [default, app_net]
+    restart: unless-stopped
+networks:
+  app_net:
+    name: pr2_app_net
+    external: true
+  mattermost_network:
+    name: mattermost_network
+    external: true
+volumes:
+  prometheus_data:
+  grafana_data:
+
